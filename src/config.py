@@ -2,7 +2,7 @@
 import json
 import numpy as np
 
-USE_OPEN_VINO = True
+USE_OPEN_VINO = False
 
 if USE_OPEN_VINO:
     PLAYER_POSE_MODEL = 'models/yolov8-player-pose_openvino_model'
