@@ -5,12 +5,15 @@ import numpy as np
 import os
 import cv2
 import config
+import time
 from tqdm import tqdm
 from core import EventTracker, StrokeClassifier, KeypointsCourt
 from utils import remove_static_players, remove_false_detections_players, filter_ball_outliers, get_ground_contact_point, normalice_keypoints, apply_homography, calculate_players_centers, reorder_yolo_ids
 
 def postprocessing(raw_json_path: str):
+    t0 = time.perf_counter()
 
+    t1 = time.perf_counter()
     raw_path = raw_json_path
     file_name = os.path.basename(raw_path)
     interp_path = os.path.join(config.INTERP_JSON_PATH, "interpolated_json", file_name)
@@ -18,11 +21,13 @@ def postprocessing(raw_json_path: str):
     print(f"Loading raw detections from {raw_path}...")
     with open(raw_path, 'r') as f:
         data = json.load(f)
+    load_time = time.perf_counter() - t1
         
     if not data.get('ball'):
         print("No ball data found.")
         return None
-        
+
+    t1 = time.perf_counter()
     court_info = data.get('court', [])
     if len(court_info) > 0:
         court_corners = np.array(court_info, dtype=np.float32)
@@ -47,7 +52,9 @@ def postprocessing(raw_json_path: str):
             
         # Actualizar court_info en data con el formato [keypoints, H] que esperan las demás funciones
         data['court'] = [full_keypoints.tolist(), H.tolist()]
+    postprocessing_time = postprocessing_time + (time.perf_counter() - t1)
 
+    t1 = time.perf_counter()
     print("\nIniciando fases de post-procesamiento...")
     pbar = tqdm(total=4, desc="Progreso General")
 
@@ -59,7 +66,7 @@ def postprocessing(raw_json_path: str):
     # Fase de limpieza (pelota, con conocimiento de los cortes)
     pbar.set_postfix_str("Limpieza de Datos")
     cut_frames = data.get('cut_frames', [])
-    data = _clean_data(data, H, cut_frames)
+    data = _clean_data(data, H, cut_frames) #función O(n*m)
     
     # Aplicar homografía a la pelota ya limpia
     if 'ball' in data and data['ball'] and H is not None:
@@ -68,8 +75,10 @@ def postprocessing(raw_json_path: str):
         data['ball'] = ball_df.to_dict(orient='records')
     
     pbar.update(1)
-    
+    postprocessing_time = postprocessing_time + (time.perf_counter() - t1)
+
     # Clasificación de eventos
+    t1 = time.perf_counter()
     pbar.set_postfix_str("Seguimiento de Eventos")
     interpolated_ball_list = data['ball']
     players_history = data['players']
@@ -79,7 +88,9 @@ def postprocessing(raw_json_path: str):
     cut_frames = data.get('cut_frames', [])
     event_tracker.track(interpolated_ball_dict, players_history, cut_frames)
     pbar.update(1)
-    
+    tracking_time = time.perf_counter() - t1
+
+    t1 = time.perf_counter()
     pbar.set_postfix_str("Clasificación de Golpes")
     stroke_classifier = StrokeClassifier()
     events = stroke_classifier.classify_events(event_tracker.get_history(), players_history, interpolated_ball_dict, cut_frames)
@@ -95,7 +106,9 @@ def postprocessing(raw_json_path: str):
 
     pbar.update(1)
     pbar.close()
-            
+    postprocessing_time = postprocessing_time + (time.perf_counter() - t1)
+
+    t1 = time.perf_counter()
     events_dict = {}
     if events:
         for e in events:
@@ -116,7 +129,13 @@ def postprocessing(raw_json_path: str):
     os.makedirs(os.path.dirname(interp_path), exist_ok=True)
     with open(interp_path, 'w') as f:
         json.dump(data, f, indent=2,cls= config.NumpyEncoder)
-        
+    load_time = load_time + (time.perf_counter() - t1)
+
+    total_postprocessing_time = time.perf_counter() - t0
+    print(f"Tiempo total del fichero: {total_postprocessing_time:.3f} segundos")
+    print(f"Tiempo del postprocesamiento: {postprocessing_time:.3f} segundos")
+    print(f"Tiempo del seguimiento: {tracking_time:.3f} segundos")
+    print(f"Tiempo del almacenamiento: {load_time:.3f} segundos")
     print(f"Interpolation finished! Saved cleaned data to {interp_path}")
     return interp_path
     

@@ -12,8 +12,10 @@ from ultralytics import YOLO
 from core import BallTracker ,KeypointsCourt, PlayerTracker
 from utils import read_video, make_prediction_batch, make_track_batch, video_reader
 
-def extract(url_video):
+from openvino import Core
 
+
+def extract(url_video):
     t0 = time.perf_counter()
 
     # ──────── Variables and initialization ────────────────────────────────────
@@ -23,7 +25,6 @@ def extract(url_video):
     first_frame_time = 0.0
     player_inference_time = 0.0
     ball_inference_time = 0.0
-    data_building_time = 0.0
     
     cap, _, _, _  = read_video(url_video)
     
@@ -50,8 +51,8 @@ def extract(url_video):
     pbar = tqdm(total=total_frames, desc="Extrayendo Frames")
 
     t1 = time.perf_counter()
+    loop = 0
     while not video_ended:
-
         batch_frames = []
         batch_idx = []
 
@@ -119,7 +120,7 @@ def extract(url_video):
             else:
                 ball_tracker.update([], frame_idx)
 
-        data_building_time += time.perf_counter() - t2
+        tracking_time += time.perf_counter() - t2
         pbar.update(len(batch_frames))
 
     inference_loop_time = time.perf_counter() - t1
@@ -139,9 +140,7 @@ def extract(url_video):
         'court': court_information,
         'first_frame': first_frame_b64
     }
-    data_assembly_time = time.perf_counter() - t1
 
-    t1 = time.perf_counter()
     os.makedirs(config.RAW_JSON_FOLDER_PATH, exist_ok=True)
     video_name = os.path.basename(url_video).split('.')[0]
     output_path = os.path.join(config.RAW_JSON_FOLDER_PATH, f"{video_name}.json")
@@ -149,14 +148,13 @@ def extract(url_video):
         json.dump(detection, f, cls=config.NumpyEncoder, indent=2)
     json_save_time = time.perf_counter() - t1
 
-    total_time = time.perf_counter() - t0
-    print(f"Tiempo total del hilo principal -> {total_time:.3f} segundos")
+    total_extract_time = time.perf_counter() - t0
+    print(f"Tiempo total del hilo principal -> {total_extract_time:.3f} segundos")
     print(f"Tiempo total del bucle de inferencia -> {inference_loop_time:.3f} segundos")
     print(f"Tiempo de espera al hilo lector -> {batch_waiting_time:.3f} segundos")
     print(f"Tiempo de operaciones del primer frame -> {first_frame_time:.3f} segundos")
     print(f"Tiempo de inferencia del jugador -> {player_inference_time:.3f} segundos")
     print(f"Tiempo de inferencia de la pelota -> {ball_inference_time:.3f} segundos")
-    print(f"Tiempo de construcción de datos -> {data_building_time:.3f} segundos")
-    print(f"Tiempo de agrupamiento de datos -> {data_building_time:.3f} segundos")
-    print(f"Tiempo de guardado de datos -> {data_building_time:.3f} segundos")
+    print(f"Tiempo de seguimiento -> {tracking_time:.3f} segundos")
+    print(f"Tiempo de almacenamiento -> {json_save_time:.3f} segundos")
     print(f"Extraccion finalizada! Raw Data guardada en {output_path}")
