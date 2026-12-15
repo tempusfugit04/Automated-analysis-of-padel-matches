@@ -26,3 +26,6 @@ data/inputs/videos/*
 data/inputs/json/*
 !data/inputs/videos/.gitkeep
 data/json/
+debug_canny.jpg
+debug_lines.jpg
+debug_mask.jpg

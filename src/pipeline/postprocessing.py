@@ -13,6 +13,7 @@ from utils import remove_static_players, remove_false_detections_players, filter
 def postprocessing(raw_json_path: str):
     t0 = time.perf_counter()
 
+    postprocessing_time = 0.0
     t1 = time.perf_counter()
     raw_path = raw_json_path
     file_name = os.path.basename(raw_path)
@@ -52,7 +53,7 @@ def postprocessing(raw_json_path: str):
             
         # Actualizar court_info en data con el formato [keypoints, H] que esperan las demás funciones
         data['court'] = [full_keypoints.tolist(), H.tolist()]
-    postprocessing_time = postprocessing_time + (time.perf_counter() - t1)
+    postprocessing_time += (time.perf_counter() - t1)
 
     t1 = time.perf_counter()
     print("\nIniciando fases de post-procesamiento...")
@@ -75,7 +76,7 @@ def postprocessing(raw_json_path: str):
         data['ball'] = ball_df.to_dict(orient='records')
     
     pbar.update(1)
-    postprocessing_time = postprocessing_time + (time.perf_counter() - t1)
+    postprocessing_time += time.perf_counter() - t1
 
     # Clasificación de eventos
     t1 = time.perf_counter()
@@ -106,7 +107,7 @@ def postprocessing(raw_json_path: str):
 
     pbar.update(1)
     pbar.close()
-    postprocessing_time = postprocessing_time + (time.perf_counter() - t1)
+    postprocessing_time += time.perf_counter() - t1
 
     t1 = time.perf_counter()
     events_dict = {}

@@ -15,7 +15,7 @@ python src/main.py --extract data\inputs\videos\tu_video.mp4
 ### 2. Fase de Post-Procesado (`--postprocessing`)
 Toma el JSON crudo generado en la fase anterior junto con el vídeo original, suaviza las trayectorias de la pelota, aplica interpolaciones, determina qué jugador golpea la pelota en cada instante y clasifica el tipo de golpe (Service, Smash, Lob).
 ```bash
-python src/main.py --postprocessing data\outputs\json\raw_json\tu_video.json data\inputs\videos\tu_video.mp4
+python src/main.py --postprocessing data\outputs\json\raw_json\tu_video.json
 ```
 
 ### 3. Fase de Renderizado (`--render`)

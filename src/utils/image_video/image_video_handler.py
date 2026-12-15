@@ -44,6 +44,34 @@ def obtain_court_lines(img, best_contour):
     canny_img = cv2.Canny(gaussian_mask, 20, 70)
         
     lines = cv2.HoughLines(canny_img, 1, np.pi / 180, threshold=100)
+    debug_lines = img.copy()
+
+    if lines is not None:
+        for line in lines:
+            rho, theta = line[0]
+
+            a = np.cos(theta)
+            b = np.sin(theta)
+
+            x0 = a * rho
+            y0 = b * rho
+
+            pt1 = (
+                int(x0 + 1000 * (-b)),
+                int(y0 + 1000 * a)
+            )
+
+            pt2 = (
+                int(x0 - 1000 * (-b)),
+                int(y0 - 1000 * a)
+            )
+
+            cv2.line(debug_lines, pt1, pt2, (0, 0, 255), 2)
+
+    cv2.imwrite("debug_lines.jpg", debug_lines)
+    cv2.imwrite("debug_canny.jpg", canny_img)
+    cv2.imwrite("debug_mask.jpg", clean_mask)
+
     best_left = None
     best_right = None
     best_top = None

@@ -25,6 +25,7 @@ def extract(url_video):
     first_frame_time = 0.0
     player_inference_time = 0.0
     ball_inference_time = 0.0
+    tracking_time = 0.0
     
     cap, _, _, _  = read_video(url_video)
     
